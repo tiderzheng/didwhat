@@ -94,6 +94,7 @@ export interface ReportReference {
   snapshot_item?: number;
   source_uids?: string[];
   date?: string;
+  timestamp_ms?: number;
 }
 export interface ReportProject {
   project_id: string;
@@ -102,12 +103,14 @@ export interface ReportProject {
   edited: boolean;
   priority: number;
   items: Array<{ text: string; status?: string; fact_ids: string[]; references: ReportReference[] }>;
-  facts: Array<{ fact_id: string; work: string; status: string; references: ReportReference[] }>;
+  facts: Array<{ fact_id: string; work: string; status: string; references: ReportReference[]; occurred_at_ms?: number }>;
+  references?: ReportReference[];
 }
 export interface ReportSimplificationLevel {
   level: number;
   name: string;
   content_md: string;
+  content_by_date_md?: string;
   chars: number;
   original_chars: number;
   terminal: boolean;
@@ -125,6 +128,9 @@ export interface GeneratedReport {
   timezone: string;
   style: ReportStyle;
   content_md: string;
+  group_by?: "project" | "date";
+  content_by_date_md?: string;
+  view_content_md?: string;
   projects: ReportProject[];
   simplifications?: ReportSimplifications;
   warnings: string[];

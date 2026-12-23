@@ -7,7 +7,7 @@ name = "didwhat"
 version = "0.1.0"
 description = "Local-first AI coding harness session aggregator, project-first work reviewer, and daily-to-yearly report workbench with native CLI, MCP, REST API, and Web UI."
 readme = "README.md"
-license = { text = "MIT" }
+license = { text = "LicenseRef-MITNC-1.0" }
 keywords = [
     "ai-coding",
     "cli",
@@ -21,7 +21,7 @@ classifiers = [
     "Development Status :: 3 - Alpha",
     "Environment :: Console",
     "Intended Audience :: Developers",
-    "License :: OSI Approved :: MIT License",
+    "License :: Other/Proprietary License",
     "Operating System :: OS Independent",
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3.11",

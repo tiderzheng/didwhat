@@ -17,7 +17,7 @@ and turn it into daily, weekly, monthly, quarterly and yearly reports.
 [![CLI](https://img.shields.io/badge/CLI-native-111827)](#cli)
 [![MCP](https://img.shields.io/badge/MCP-native-111827)](#mcp)
 [![Local-first](https://img.shields.io/badge/Local--first-SQLite-0F766E)](#how-it-works)
-[![License](https://img.shields.io/badge/License-MIT-blue)](LICENSE)
+[![License](https://img.shields.io/badge/License-MITNC--1.0-111827)](LICENSE)
 
 English · [简体中文](README.zh-CN.md)
 
@@ -54,6 +54,7 @@ Two workflows serve different needs: **self-review** helps you understand what a
 - **Sources you can see and control.** A declarative registry adapts 9 session sources, surfaces 15 more harnesses as `detected_unadapted` when present, and lets you toggle adapted sources from Web, CLI, REST or MCP.
 - **Projects, not chat tabs.** Group repositories and Git worktrees under stable project identities. Add rules for your own reporting structure.
 - **Daily through yearly reports.** Process active project-days, not every calendar day. A first yearly report does not require a complete history of daily or monthly drafts.
+- **Clean report formatting and flexible grouping.** Reports use numbered task lists (`1. 2. 3. 4.`) with one distinct task per item and no semicolon gluing. Grouping defaults to project and can switch to a three-level `date → project → 1. 2. 3. 4.` view.
 - **See your model usage.** Track tokens, cache efficiency and project/model trends across assistants. Inspect DidWhat's own model tests, report calls and retries in a separate view.
 - **Reuse finished work.** Persist facts, structured summaries and project drafts. Identical specifications need no new model calls; a style change reuses extraction, and a new day's material updates only its dependencies.
 - **Recover only the gaps.** Read, copy and export completed projects while a job is incomplete. After a pause, cancellation or restart, explicitly resume only missing or invalid steps. Partial results are never a successful complete report.
@@ -210,6 +211,8 @@ Native CLI: `didwhat usage --preset week --timezone Asia/Shanghai --json`. Nativ
 Choose **Today**, **Yesterday**, or a custom date. In the report workbench, select projects and add offline work such as reviews, meetings or manual validation.
 
 Generate the draft, open its evidence, and edit the wording. Use **Rewrite this project** for a focused revision; use **Copy plain text** for a message or **Copy Markdown** for a document. Reports use concise Chinese by default, with balanced, technical and executive styles.
+
+Reports use numbered task lists (`1. 2. 3. 4.`) with one distinct task per item and no semicolon gluing. Grouping defaults to project, or switch to a three-level `date → project → 1. 2. 3. 4.` view.
 
 Missing dates and source sync gaps appear in the workbench while available dated work continues into the report. Add project notes for missing work. Saved historical drafts remain readable, editable and exportable when today's evidence changes.
 
@@ -398,4 +401,6 @@ For a bug report, include the harness, the operation, expected behavior and the 
 
 ## License
 
-[MIT](LICENSE).
+DidWhat is licensed under the **MIT + NO CLAUDE License (MITNC-1.0)** (`LicenseRef-MITNC-1.0`). See [LICENSE](LICENSE) for the full text.
+
+It grants standard MIT-style permissions to everyone except Anthropic, PBC and its affiliates, and excludes Anthropic's tools and automated systems from using the work. Because of this exclusion, DidWhat is source-available rather than OSI-approved open source.

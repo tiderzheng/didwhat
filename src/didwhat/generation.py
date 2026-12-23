@@ -22,6 +22,7 @@ from didwhat.report_prompts import (
     WRITING_PROMPT,
     WRITING_VERSION,
 )
+from didwhat.report_simplify import render_report_by_date
 from didwhat.reporting import count_evidence, evidence_issues, evidence_page, period_bounds
 from didwhat.report_text import source_excerpt, terminal_text
 from didwhat.report_packets import iter_packets
@@ -58,7 +59,11 @@ def chinese_number(value):
     return str(value)
 
 
-def render_report(report):
+def render_report(report, group_by="project"):
+    if group_by not in {"project", "date"}:
+        raise ValueError("group_by must be 'project' or 'date'")
+    if group_by == "date":
+        return render_report_by_date(report)
     period = report["date_from"] if report["date_from"] == report["date_to"] else report["date_from"] + " ～ " + report["date_to"]
     from didwhat.report_dates import REPORT_LABELS
     title = REPORT_LABELS[report["report_type"]]

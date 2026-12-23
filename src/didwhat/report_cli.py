@@ -39,6 +39,7 @@ def add_report_parsers(sub):
     report.add_argument("--sync", action="store_true", help="Incrementally sync before generating.")
     report.add_argument("--preflight", action="store_true", help="Inspect scope, reuse and estimated calls without sending evidence.")
     report.add_argument("--preprocess", action="store_true", help="Explicitly prepare facts/summaries, without saving a complete report.")
+    report.add_argument("--group-by", dest="group_by", choices=["project", "date"], default="project")
     report.add_argument("--json", action="store_true")
     reports = sub.add_parser("reports", help="List saved drafts or read one draft with --show.")
     dates(reports)
@@ -48,6 +49,7 @@ def add_report_parsers(sub):
     reports.add_argument("--timezone")
     reports.add_argument("--source")
     reports.add_argument("--search")
+    reports.add_argument("--group-by", dest="group_by", choices=["project", "date"], default="project")
     reports.add_argument("--json", action="store_true")
     config = sub.add_parser("report-config", help="Inspect/configure suppliers using a JSON file or flags (credential references only).")
     config.add_argument("--file")
@@ -354,7 +356,17 @@ def run_report_command(args, service):
             result = service.run_report_schedule(wait=True) if args.once else {"schedule": service.get_report_settings()["schedule"]}
         else:
             raise KeyError(args.command)
+        group_by = getattr(args, "group_by", "project")
         if args.json:
+            if "content_md" in result and "projects" in result:
+                from didwhat.generation import render_report
+                by_date = render_report(result, group_by="date")
+                result = dict(
+                    result,
+                    group_by=group_by,
+                    content_by_date_md=by_date,
+                    view_content_md=by_date if group_by == "date" else render_report(result, group_by=group_by),
+                )
             print(json.dumps(result, ensure_ascii=False, indent=2))
         elif "content_md" in result:
             if result.get("stale"):
@@ -363,7 +375,11 @@ def run_report_command(args, service):
                 print(warning, file=sys.stderr)
             if result.get("evidence_issues"):
                 print(f"素材核对清单保存在报告 {result['report_id']} 的 evidence_issues 字段（--json）。", file=sys.stderr)
-            print(result["content_md"])
+            if "projects" in result:
+                from didwhat.generation import render_report
+                print(render_report(result, group_by=group_by))
+            else:
+                print(result["content_md"])
         elif "reports" in result:
             for report in result["reports"]:
                 print(f"{report['report_id']}  {report['report_type']}  {report['date_from']} .. {report['date_to']}  revision={report['revision']}")

@@ -4,6 +4,8 @@ from __future__ import annotations
 import hashlib
 import json
 import re
+from datetime import datetime
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from didwhat.report_models import ReportError, json_text
 from didwhat.report_prompts import SIMPLIFY_PROMPT, SIMPLIFY_SCHEMA, SIMPLIFY_VERSION
@@ -11,12 +13,116 @@ from didwhat.report_prompts import SIMPLIFY_PROMPT, SIMPLIFY_SCHEMA, SIMPLIFY_VE
 STATUS_LABELS = ("【阻塞】", "【进行中】", "【计划】")
 NUMBER_PATTERN = re.compile(r"\d+(?:\.\d+)*(?:%|％)?")
 NUMBERED_ITEM = re.compile(r"(?m)^\s*\d+[.、)]\s+\S")
+UNDATED = "未注明日期"
+
+
+def _local_date(timestamp_ms, timezone):
+    if timestamp_ms is None:
+        return None
+    try:
+        stamp = float(timestamp_ms) / 1000.0
+        if timezone in (None, "", "local"):
+            return datetime.fromtimestamp(stamp).astimezone().date().isoformat()
+        try:
+            zone = ZoneInfo(timezone)
+        except (ZoneInfoNotFoundError, ValueError, TypeError):
+            return datetime.fromtimestamp(stamp).astimezone().date().isoformat()
+        return datetime.fromtimestamp(stamp, zone).date().isoformat()
+    except (TypeError, ValueError, OSError, OverflowError):
+        return None
+
+
+def _reference_dates(references, timezone):
+    dates = set()
+    for ref in references or []:
+        if not isinstance(ref, dict):
+            continue
+        if ref.get("date"):
+            trimmed = str(ref["date"]).strip()
+            if trimmed:
+                dates.add(trimmed)
+        if ref.get("timestamp_ms"):
+            value = _local_date(ref["timestamp_ms"], timezone)
+            if value:
+                dates.add(value)
+    return dates
+
+
+def _fact_dates(fact, timezone):
+    dates = set()
+    occurred = fact.get("occurred_at_ms")
+    if occurred:
+        value = _local_date(occurred, timezone)
+        if value:
+            dates.add(value)
+    dates.update(_reference_dates(fact.get("references"), timezone))
+    return dates
+
+
+def _item_dates(item, fact_dates, timezone):
+    dates = set()
+    for fact_id in item.get("fact_ids") or []:
+        value = fact_dates.get(fact_id)
+        if isinstance(value, str):
+            dates.add(value)
+        elif value:
+            dates.update(value)
+    dates.update(_reference_dates(item.get("references"), timezone))
+    return dates
+
+
+def _project_latest_date(project, fact_dates, timezone):
+    dates = set()
+    for fact in project.get("facts") or []:
+        if isinstance(fact, dict):
+            dates.update(_fact_dates(fact, timezone))
+    for item in project.get("items") or []:
+        if isinstance(item, dict):
+            dates.update(_item_dates(item, fact_dates, timezone))
+    dates.update(_reference_dates(project.get("references"), timezone))
+    return max(dates) if dates else None
+
+
+def render_report_by_date(report) -> str:
+    from didwhat.generation import chinese_number
+    from didwhat.report_dates import REPORT_LABELS
+    timezone = report.get("timezone", "local")
+    buckets = {}
+    for project in report["projects"]:
+        project_name = project.get("project_name", "")
+        items = project.get("items") or []
+        content_md = project.get("content_md") or ""
+        fact_dates = {fact["fact_id"]: _fact_dates(fact, timezone)
+            for fact in project.get("facts") or [] if isinstance(fact, dict) and fact.get("fact_id") is not None}
+        if not project.get("edited") and items:
+            by_day = {}
+            for item in items:
+                dates = _item_dates(item, fact_dates, timezone)
+                day = max(dates) if dates else UNDATED
+                by_day.setdefault(day, []).append(item.get("text", ""))
+            for day, texts in by_day.items():
+                buckets.setdefault(day, []).append((project_name, texts))
+        elif project.get("edited") or content_md.strip():
+            latest = _project_latest_date(project, fact_dates, timezone) or report.get("date_to") or UNDATED
+            buckets.setdefault(latest, []).append((project_name, content_md))
+    period = report["date_from"] if report["date_from"] == report["date_to"] else report["date_from"] + " ～ " + report["date_to"]
+    parts = [f"# {REPORT_LABELS[report['report_type']]} · {period}"]
+    for day in sorted(buckets, key=lambda value: (value == UNDATED, value)):
+        parts.append(f"## {day}")
+        for index, (project_name, content) in enumerate(buckets[day], 1):
+            parts.append(f"### {chinese_number(index)}、{project_name}")
+            if isinstance(content, list):
+                if content:
+                    parts.append("\n\n".join(f"{number}. {text}" for number, text in enumerate(content, 1)))
+            elif content:
+                parts.append(content)
+    return "\n\n".join(parts) + "\n"
 
 LEVELS = {
     1: {"name": "精简", "max_ratio": 0.72, "min_cap": 48, "hard_cap": None,
-        "guidance": "目标约为原文的45%–65%。保留项目内全部主要工作主题、结论、关键数字和难点；合并重复过程，删除工具调用流水、临时路径和进程号、重复解释、客套与铺垫、价值很低的零散操作。"},
+        "guidance": "目标约为原文的45%–65%。使用规整的 `1. 2. 3. 4.` 编号列表，每项一个独立任务，禁止用分号（`；`）把多个不同任务拼接在同一项里；保留项目内全部主要工作主题、结论、关键数字和难点；合并重复过程，删除工具调用流水、临时路径和进程号、重复解释、客套与铺垫、价值很低的零散操作。"},
     2: {"name": "要点", "max_ratio": 0.45, "min_cap": 36, "hard_cap": None,
-        "guidance": "目标约为原文的25%–40%。每个项目整理为1–3个短要点（可用换行分隔），保留做了哪些事、覆盖范围、关键数字、核心难点和未完成状态；删去过程细节和次要实现。"},
+        "guidance": "目标约为原文的25%–40%。使用规整的 `1. 2. 3. 4.` 编号列表，每项一个独立任务，禁止用分号（`；`）把多个不同任务拼接在同一项里；保留做了哪些事、覆盖范围、关键数字、核心难点和未完成状态；删去过程细节和次要实现。"},
     3: {"name": "极简", "max_ratio": 0.28, "min_cap": 28, "hard_cap": None,
         "guidance": "目标约为原文的12%–24%。每个项目最多2个短句，突出工作量概括与最硬的1–2个难点或结果；异常状态必须保留；不再写过程细节。"},
     4: {"name": "一句话", "max_ratio": 0.15, "min_cap": 22, "hard_cap": 110,
@@ -134,14 +240,14 @@ def simplify_input(report, project, level, previous_chars=None):
     return prompt, data, budget, anchor
 
 
-def render_simplified(report, selected):
+def render_simplified(report, selected, group_by="project"):
     from didwhat.generation import render_report
     projects = []
     for project in report["projects"]:
         row = selected[project["project_id"]]
         meta = json.loads(row["meta_json"]) if isinstance(row["meta_json"], str) else row["meta_json"]
-        projects.append(dict(project, content_md=(meta.get("anchor", "") + row["text"]).strip()))
-    return render_report(dict(report, projects=projects))
+        projects.append(dict(project, content_md=(meta.get("anchor", "") + row["text"]).strip(), edited=True))
+    return render_report(dict(report, projects=projects), group_by=group_by)
 
 
 def assemble_simplifications(report, rows):
@@ -162,6 +268,7 @@ def assemble_simplifications(report, rows):
         content_md = render_simplified(report, selected)
         levels.append({
             "level": level, "name": level_spec(level)["name"], "content_md": content_md,
+            "content_by_date_md": render_simplified(report, selected, group_by="date"),
             "chars": len(content_md), "original_chars": original_chars,
             "terminal": level == 4, "created_at_ms": max(int(row["created_at_ms"]) for row in selected.values()),
         })

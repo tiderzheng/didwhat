@@ -1,5 +1,6 @@
 from __future__ import annotations
 from didwhat.report_dates import DATE_PRESETS, REPORT_TYPES
+from didwhat.report_models import ReportError
 
 
 DATE_PROPERTIES = {"date": {"type": "string"}, "date_from": {"type": "string"}, "date_to": {"type": "string"},
@@ -53,7 +54,7 @@ REPORT_TOOLS = [
         {"project_id": ID, "material_key": ID, "limit": HISTORY["limit"], "offset": HISTORY["offset"]}, ["project_id", "material_key"]),
     tool("get_report_dependents", "Find upstream summaries/drafts that depend on a retained material version.", {"material_key": ID}, ["material_key"]),
     tool("get_report_preprocessing", "Read opt-in background scopes, queue and daily calls without sending evidence."),
-    tool("get_report", "Read a generated Markdown draft, project facts/citations, model provenance and current staleness.", {"report_id": ID}, ["report_id"]),
+    tool("get_report", "Read a generated Markdown draft, project facts/citations, model provenance and current staleness.", {"report_id": ID, "group_by": {"type": "string", "enum": ["project", "date"]}}, ["report_id"]),
     tool("list_reports", "List saved report drafts by period/timezone/filters with complete pagination metadata.", HISTORY),
     tool("update_report", "Save manual project Markdown edits/order with an optimistic report revision, including historical drafts. Confirmation and rewriting require fresh evidence.",
         {"report_id": ID, "expected_revision": REVISION, "project_contents": {"type": "object", "additionalProperties": ID}, "project_order": IDS}, ["report_id", "expected_revision"]),
@@ -112,7 +113,18 @@ def call_report_tool(service, name, args):
     if name == "retry_report_job":
         return service.retry_report_job(**args, allow_local_preview=False)
     if name == "get_report":
-        return service.get_report(**args)
+        group_by = args.get("group_by", "project")
+        if group_by not in ("project", "date"):
+            raise ReportError("invalid_group_by", "group_by must be 'project' or 'date'.")
+        value = service.get_report(report_id=args["report_id"])
+        from didwhat.generation import render_report
+        by_date = render_report(value, group_by="date")
+        return {
+            **value,
+            "group_by": group_by,
+            "content_by_date_md": by_date,
+            "view_content_md": by_date if group_by == "date" else render_report(value, group_by=group_by),
+        }
     if name == "list_reports":
         return service.list_reports(**args)
     if name == "update_report":

@@ -279,8 +279,18 @@ def register_report_routes(app, service):
         return call(service.list_reports, date_from, date_to, limit, offset, timezone, source, search)
 
     @app.get("/api/reports/{report_id}")
-    def report(report_id: str):
-        return call(service.get_report, report_id)
+    def report(report_id: str, group_by: str = "project"):
+        if group_by not in ("project", "date"):
+            raise HTTPException(400, detail={"code": "invalid_group_by", "message": "group_by must be 'project' or 'date'."})
+        value = call(service.get_report, report_id)
+        from didwhat.generation import render_report
+        by_date = render_report(value, group_by="date")
+        return {
+            **value,
+            "group_by": group_by,
+            "content_by_date_md": by_date,
+            "view_content_md": by_date if group_by == "date" else render_report(value, group_by=group_by),
+        }
 
     @app.patch("/api/reports/{report_id}")
     def edit(report_id: str, req: EditRequest):
