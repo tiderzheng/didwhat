@@ -1,0 +1,69 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "didwhat"
+version = "0.1.0"
+description = "Local-first AI coding harness session aggregator, project-first work reviewer, and daily-to-yearly report workbench with native CLI, MCP, REST API, and Web UI."
+readme = "README.md"
+license = { text = "MIT" }
+keywords = [
+    "ai-coding",
+    "cli",
+    "mcp",
+    "reporting",
+    "session-aggregator",
+    "sqlite",
+    "workbench",
+]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Software Development :: Tools",
+]
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi>=0.115.0",
+    "uvicorn>=0.32.0",
+    "pydantic>=2.7.0",
+    "zstandard>=0.23.0",
+    "mcp>=2.3.0,<3",
+    "jsonschema>=4.20.0",
+    "anyio>=4.9.0",
+    "httpx[socks]>=0.28.0",
+    "PyYAML>=6.0.2",
+    "tzdata>=2025.2; sys_platform == 'win32'",
+]
+
+[project.urls]
+Homepage = "https://github.com/tiderzheng/didwaht"
+Repository = "https://github.com/tiderzheng/didwaht"
+Issues = "https://github.com/tiderzheng/didwaht/issues"
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0.0",
+    "httpx>=0.27.0",
+]
+
+[project.scripts]
+didwhat = "didwhat.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["didwhat*"]
+namespaces = false
+
+[tool.setuptools.package-data]
+didwhat = ["_web/**/*", "_web/index.html"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]

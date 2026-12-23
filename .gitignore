@@ -1,0 +1,53 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+dist/
+build/
+.venv/
+venv/
+.pytest_cache/
+
+# Node / Frontend
+web/node_modules/
+web/dist/
+npm-debug.log*
+
+# Local runtime & private data (NEVER commit personal sessions or API keys)
+.env
+.env.*
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
+.didwhat/
+.local/
+archive/
+*.pre-*.bak
+src/didwhat/_web/
+
+# IDE & OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Internal / machine-specific artifacts (not for public repository)
+.playwright-mcp/
+docs/*.zip
+docs/report-engine-v2/
+docs/review-fix-*/
+docs/DIDWHAT_V6_UPGRADE_REPORT.zh-CN.md
+docs/REPORT_ENGINE_V2_*.md
+docs/REVIEW_FIX_REPORT.md
+scripts/didwhat-service-common.ps1
+scripts/didwhat_service.py
+didwhat.cmd
+start-didwhat.*
+stop-didwhat.*
+restart-didwhat.*
+status-didwhat.*
