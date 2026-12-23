@@ -13,6 +13,7 @@ venv/
 # Node / Frontend
 web/node_modules/
 web/dist/
+web/tsconfig.tsbuildinfo
 npm-debug.log*
 
 # Local runtime & private data (NEVER commit personal sessions or API keys)
@@ -40,6 +41,7 @@ Thumbs.db
 .playwright-mcp/
 docs/*.zip
 docs/report-engine-v2/
+docs/review-2026-12-12/
 docs/review-fix-*/
 docs/DIDWHAT_V6_UPGRADE_REPORT.zh-CN.md
 docs/REPORT_ENGINE_V2_*.md

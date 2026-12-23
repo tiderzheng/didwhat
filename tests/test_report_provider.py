@@ -76,10 +76,10 @@ def test_truncated_json_at_the_output_budget_remains_an_error(monkeypatch):
 
 
 def test_explicit_dsh_credentials_never_enter_settings_or_reports(tmp_path, monkeypatch):
-    (tmp_path / ".credentials.yaml").write_text("version: 1\nrefs:\n  CNKI_TEST_KEY: fixture-dsh-secret\nrecords: {}\n", encoding="utf-8")
+    (tmp_path / ".credentials.yaml").write_text("version: 1\nrefs:\n  ACME_TEST_KEY: fixture-dsh-secret\nrecords: {}\n", encoding="utf-8")
     service = DidWhatService(DidWhatConfig(data_dir=tmp_path / "data", db_path=tmp_path / "index.db"))
     public = service.configure_reports({"allow_outbound": True, "protocol": "anthropic", "base_url": "https://model.invalid/v1",
-        "api_key_env": "CNKI_TEST_KEY", "credential_source": "dsh_credentials", "dsh_home": str(tmp_path),
+        "api_key_env": "ACME_TEST_KEY", "credential_source": "dsh_credentials", "dsh_home": str(tmp_path),
         "extraction_model": "extract", "writing_model": "write"})
     assert public["key_present"] and public["ready"]
     assert "fixture-dsh-secret" not in json.dumps(public)

@@ -43,9 +43,9 @@ dependencies = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/tiderzheng/didwaht"
-Repository = "https://github.com/tiderzheng/didwaht"
-Issues = "https://github.com/tiderzheng/didwaht/issues"
+Homepage = "https://github.com/tiderzheng/didwhat"
+Repository = "https://github.com/tiderzheng/didwhat"
+Issues = "https://github.com/tiderzheng/didwhat/issues"
 
 [project.optional-dependencies]
 dev = [
